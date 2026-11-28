@@ -258,6 +258,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
 .actions { display: flex; gap: 10px; margin-top: 8px; }
 .actions .primary { flex: 1; }
 .isbnrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.isbnrow2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .cands { display: grid; gap: 8px; margin-top: 10px; }
 .cand { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .cand img, .cand .noimg { width: 64px; height: 92px; object-fit: cover; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
@@ -400,6 +401,10 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
         <button type="button" class="btn small primary" id="f-scan" hidden>Skeniraj</button>
       </div>
       <button type="button" class="btn small wide" id="f-find">Nađi korice i podatke po ISBN-u</button>
+      <div class="isbnrow2">
+        <button type="button" class="btn small" id="f-g1">Google pretraga</button>
+        <button type="button" class="btn small" id="f-g2">Google slike</button>
+      </div>
       <div id="f-cands" class="cands" hidden></div>
     </div>
     <div class="field">
@@ -408,7 +413,8 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
         <img id="f-cvprev" class="cvprev" alt="" hidden>
         <div class="cvprev empty" id="f-cvnone">Nema korica</div>
         <div class="cvbtns">
-          <label class="btn small" id="f-cvpick">Izaberi sliku korica<input id="f-cvfile" class="sr" type="file" accept="image/*"></label>
+          <label class="btn small" id="f-cvcamlbl">Slikaj korice kamerom<input id="f-cvcam" class="sr" type="file" accept="image/*" capture="environment"></label>
+          <label class="btn small" id="f-cvpick">Izaberi sliku iz galerije<input id="f-cvfile" class="sr" type="file" accept="image/*"></label>
           <button type="button" class="btn small" id="f-cvdel" hidden>Ukloni korice</button>
           <label class="btn small" id="f-isbnpick" hidden>Pročitaj ISBN sa bar koda<input id="f-isbnfile" class="sr" type="file" accept="image/*"></label>
         </div>
@@ -1676,7 +1682,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
       pic = document.createElement('img');
       pic.alt = 'Korice: ' + (c.title || 'predlog');
       pic.src = c.img;
-      pic.addEventListener('error', () => { if (c.title || c.author) { const n = document.createElement('div'); n.className = 'noimg'; n.textContent = 'Bez slike'; pic.replaceWith(n); c.img = ''; } else box.remove(); });
+      pic.addEventListener('error', () => { if (c.title || c.author) { const n = document.createElement('div'); n.className = 'noimg'; n.textContent = 'Bez slike'; pic.replaceWith(n); c.img = ''; } else { box.remove(); if (!$('#f-cands').children.length) notFound(); } });
     } else { pic = document.createElement('div'); pic.className = 'noimg'; pic.textContent = 'Bez slike'; }
     const ct = document.createElement('div');
     ct.className = 'ct';
@@ -1689,6 +1695,12 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     ct.append(t, a, btn);
     box.append(pic, ct);
     return box;
+  }
+
+  let lastFind = { pre: '', log: [] };
+  function notFound() {
+    $('#f-cands').hidden = true;
+    cvMsg(lastFind.pre + 'Nisam našao ovu knjigu na internetu' + (lastFind.log.length ? ' (' + lastFind.log.join('; ') + ')' : '') + '. Probaj Google dugmad ispod ISBN-a ili slikaj korice kamerom.');
   }
 
   async function findByIsbn(raw) {
@@ -1704,7 +1716,8 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     cvMsg(pre + 'Tražim na internetu…');
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 12000);
-    const getJson = async (u) => { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('http'); return r.json(); };
+    const log = [];
+    const getJson = async (u) => { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
     const olImg = 'https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false';
     const cands = [];
     await Promise.all([
@@ -1712,30 +1725,51 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
         try {
           const j = await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
           const o = j['ISBN:' + isbn];
+          if (!o) log.push('Open Library nema ovu knjigu');
           cands.push({ src: 'Open Library', title: o && o.title || '', author: o && o.authors ? o.authors.map((x) => x.name).join(', ') : '', img: (o && o.cover && (o.cover.large || o.cover.medium)) || olImg });
-        } catch (e) { cands.push({ src: 'Open Library', title: '', author: '', img: olImg }); }
+        } catch (e) { log.push('Open Library: ' + (e && e.message || 'greška veze')); cands.push({ src: 'Open Library', title: '', author: '', img: olImg }); }
       })(),
       (async () => {
         try {
           const j = await getJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&maxResults=1');
           const v = j.items && j.items[0] && j.items[0].volumeInfo;
-          if (!v) return;
+          if (!v) { log.push('Google Books nema ovu knjigu'); return; }
           let img = v.imageLinks ? (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail || '') : '';
           img = img.replace(/^http:/, 'https:').replace('&edge=curl', '');
           cands.push({ src: 'Google Books', title: v.title || '', author: v.authors ? v.authors.join(', ') : '', img: img });
-        } catch (e) { /* bez ovog izvora */ }
+        } catch (e) { log.push('Google Books: ' + (e && e.message || 'greška veze')); }
       })()
     ]);
     clearTimeout(timer);
     finding = false;
     $('#f-find').disabled = false;
     const list = cands.filter((c) => c.img || c.title);
-    if (!list.length) { cvMsg(pre + 'Nisam našao ovu knjigu. Proveri vezu ili dodaj korice ručno iz galerije.'); return; }
+    lastFind = { pre: pre, log: log };
+    if (!list.length) { notFound(); return; }
     $('#f-cands').replaceChildren(...list.map(candEl));
     $('#f-cands').hidden = false;
     cvMsg(pre + 'Pronađeno. Uporedi sa knjigom u ruci i pritisni „Odgovara“ kod ispravnih korica.');
   }
 
+  $('#f-cvcam').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    const inp = $('#f-cvfile');
+    inp.files = dt.files;
+    inp.dispatchEvent(new Event('change'));
+  });
+  const isbnDigits = () => String($('#f-isbn').value || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  const openGoogle = (images) => {
+    const d = isbnDigits();
+    if (!d) { cvMsg('Prvo upiši ili skeniraj ISBN.'); return; }
+    const u = 'https://www.google.com/search?q=' + encodeURIComponent(d + (images ? '' : ' knjiga')) + (images ? '&tbm=isch' : '');
+    window.open(u, '_blank', 'noopener');
+  };
+  $('#f-g1').addEventListener('click', () => openGoogle(false));
+  $('#f-g2').addEventListener('click', () => openGoogle(true));
   $('#f-scan').addEventListener('click', startScan);
   $('#scan-cancel').addEventListener('click', stopScan);
   $('#f-find').addEventListener('click', () => findByIsbn($('#f-isbn').value));
