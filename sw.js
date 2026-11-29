@@ -1,4 +1,4 @@
-const V = 'mb-v3';
+const V = 'mb-v4';
 const CDN_CACHE = 'mb-cdn';
 const CDN = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com'];
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];

@@ -186,19 +186,15 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
   border: 0; background: none; color: var(--accent); font: 500 16px var(--font-ui); cursor: pointer;
 }
 .d-author { margin: 0 0 12px; color: var(--muted); font-size: 16px; overflow-wrap: anywhere; }
-.block { margin-top: 24px; }
-.block h2 { margin: 0; font: 600 19px/1.2 var(--font-display); }
+.block { margin-top: 28px; }
+.block h2 { margin: 0; font: 600 22px/1.2 var(--font-display); }
 .bhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .stars { display: inline-flex; gap: 0; }
 .star { width: 32px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); opacity: 0.75; }
 .star.on { opacity: 1; }
 .star svg { width: 18px; height: 18px; display: block; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
-.hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; margin: 4px 0 0; }
-.hero.nocover { grid-template-columns: minmax(0, 1fr); }
-.hero h1 { margin: 0 0 4px; }
-.hero .d-author { margin: 0 0 6px; }
-.dmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 10px; }
-.dmeta .stars { margin-left: -6px; }
+.rate-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.rate-row .stars { margin-left: -4px; }
 .star.on { color: var(--star); }
 .star.on svg { fill: currentColor; }
 .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -218,7 +214,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
 .overlay.top { z-index: 30; }
 .thumb { width: 48px; height: 68px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); display: block; }
 .row.cv, .winfo.cv { grid-template-columns: 48px minmax(0, 1fr); }
-.dcover { display: block; width: 96px; height: auto; margin: 0; border-radius: 6px; border: 1px solid var(--line); }
+.dcover { display: block; width: 120px; max-width: 40%; height: auto; margin: 4px 0 12px; border-radius: 6px; border: 1px solid var(--line); }
 .cvbox { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
 .cvprev { width: 72px; height: 104px; border-radius: 6px; border: 1px dashed var(--line); background: var(--surface); object-fit: cover; display: block; }
 .cvprev.empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; text-align: center; }
@@ -229,6 +225,9 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
 .ocr { margin-top: 14px; display: grid; gap: 10px; }
 .ocr .cap { font-size: 14px; font-weight: 500; color: var(--muted); }
 .ocr .hint { margin: 0; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.segbtn { min-height: 40px; border: 0; background: var(--surface); color: var(--ink); font: 500 15px var(--font-ui); cursor: pointer; }
+.segbtn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .ocrbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ocrbtn { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
 .ocrbtn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -344,17 +343,15 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     </button>
     <button type="button" class="btn small" id="d-edit">Izmeni</button>
   </div>
-  <div class="hero nocover" id="d-hero">
-    <img id="d-cover" class="dcover" alt="Korice knjige" hidden>
-    <div class="hmain">
-      <h1 id="d-title"></h1>
-      <p class="d-author" id="d-author"></p>
-      <p class="mini" id="d-isbn" hidden></p>
-      <div class="dmeta">
-        <span class="pill" id="d-pill"></span>
-        <div class="stars" id="d-stars" role="group" aria-label="Ocena od 1 do 5" hidden></div>
-      </div>
-    </div>
+  <img id="d-cover" class="dcover" alt="Korice knjige" hidden>
+  <h1 id="d-title"></h1>
+  <p class="d-author" id="d-author"></p>
+  <p class="mini" id="d-isbn" hidden></p>
+  <span class="pill" id="d-pill"></span>
+  <div class="rate-row" id="d-rate" hidden>
+    <span class="mini">Ocena</span>
+    <div class="stars" id="d-stars" role="group" aria-label="Ocena od 1 do 5"></div>
+    <span class="mini" id="d-rate-text"></span>
   </div>
   <p id="d-msg" class="err" role="status"></p>
 
@@ -462,6 +459,10 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     </div>
     <div class="ocr" id="e-ocr" hidden>
       <span class="cap">Iz fotografije</span>
+      <div class="seg" role="group" aria-label="Pismo na stranici">
+        <button type="button" class="segbtn" id="e-lat" aria-pressed="true">Latinica</button>
+        <button type="button" class="segbtn" id="e-cyr" aria-pressed="false">Ćirilica</button>
+      </div>
       <div class="ocrbtns">
         <label class="btn small ocrbtn" id="e-camlbl">Slikaj stranicu<input id="e-cam" class="sr" type="file" accept="image/*" capture="environment"></label>
         <label class="btn small ocrbtn" id="e-pick">Iz galerije<input id="e-pic" class="sr" type="file" accept="image/*"></label>
@@ -871,7 +872,6 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
   function renderStars(b) {
     const box = $('#d-stars');
     box.replaceChildren();
-    box.setAttribute('aria-label', b.rating ? 'Ocena ' + b.rating + ' od 5' : 'Bez ocene');
     for (let n = 1; n <= 5; n++) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -882,6 +882,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
       btn.addEventListener('click', () => rate(n === b.rating ? 0 : n));
       box.append(btn);
     }
+    $('#d-rate-text').textContent = b.rating ? b.rating + ' od 5' : 'Bez ocene';
   }
 
   function renderDetail() {
@@ -889,7 +890,6 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     if (!b) { if (state.loaded) leaveDetail(); return; }
     const dc = $('#d-cover');
     dc.hidden = !b.cover;
-    $('#d-hero').classList.toggle('nocover', !b.cover);
     if (b.cover) dc.src = b.cover;
     const di = $('#d-isbn');
     di.hidden = !b.isbn;
@@ -903,7 +903,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     const open = b.status === 'read' || b.status === 'reading';
     $('#d-locked').hidden = open;
     $('#d-quotes-wrap').hidden = !open;
-    $('#d-stars').hidden = !open;
+    $('#d-rate').hidden = !open;
     if (open) renderStars(b);
 
     const byNew = (x, y) => (y.added || 0) - (x.added || 0);
@@ -1286,7 +1286,21 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
   /* Tesseract.js čita tekst na telefonu; skripta i jezički podaci se preuzimaju prvi put. */
   const TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
   let tessWorker = null;
+  let tessLang = '';
   let tessLog = () => {};
+  const BEST = 'https://tessdata.projectnaptha.com/4.0.0_best';
+  let ocrScript = 'lat';
+  try { if (localStorage.getItem('mb.ocrScript') === 'cyr') ocrScript = 'cyr'; } catch (e) { /* nije bitno */ }
+
+  function setScript(v) {
+    ocrScript = v;
+    try { localStorage.setItem('mb.ocrScript', v); } catch (e) { /* nije bitno */ }
+    $('#e-lat').setAttribute('aria-pressed', String(v === 'lat'));
+    $('#e-cyr').setAttribute('aria-pressed', String(v === 'cyr'));
+  }
+  $('#e-lat').addEventListener('click', () => setScript('lat'));
+  $('#e-cyr').addEventListener('click', () => setScript('cyr'));
+  setScript(ocrScript);
 
   function loadScript(src) {
     return new Promise((res, rej) => {
@@ -1299,13 +1313,21 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     });
   }
 
-  async function getWorker() {
-    if (tessWorker) return tessWorker;
+  async function getWorker(script) {
+    const want = script === 'cyr' ? 'srp' : 'srp_latn';
+    if (tessWorker && tessLang === want) return tessWorker;
+    if (tessWorker) { try { await tessWorker.terminate(); } catch (e) { /* već ugašen */ } tessWorker = null; }
     await loadScript(TESS_JS);
     const logger = (m) => tessLog(m);
-    let w;
-    try { w = await Tesseract.createWorker('srp_latn', 1, { logger }); }
-    catch (e) { w = await Tesseract.createWorker('hrv', 1, { logger }); }
+    const attempts = script === 'cyr'
+      ? [['srp', { langPath: BEST }], ['srp', {}], ['rus', {}]]
+      : [['srp_latn', { langPath: BEST }], ['srp_latn', {}], ['hrv', {}]];
+    let w = null, last = null;
+    for (const [lang, extra] of attempts) {
+      try { w = await Tesseract.createWorker(lang, 1, Object.assign({ logger }, extra)); tessLang = want; break; }
+      catch (e) { last = e; }
+    }
+    if (!w) throw last || new Error('lang');
     tessWorker = w;
     return w;
   }
@@ -1365,7 +1387,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     };
     try {
       const cv = await prepForOcr(file);
-      const w = await getWorker();
+      const w = await getWorker(ocrScript);
       if (aborted) return;
       try { await w.setParameters({ tessedit_pageseg_mode: cropped ? '6' : '3', preserve_interword_spaces: '0' }); } catch (e) { /* nije kritično */ }
       const res = await w.recognize(cv);
