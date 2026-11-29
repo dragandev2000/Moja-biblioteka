@@ -190,11 +190,11 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
 .block h2 { margin: 0; font: 600 22px/1.2 var(--font-display); }
 .bhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .stars { display: inline-flex; gap: 0; }
-.star { width: 32px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); opacity: 0.75; }
+.star { width: 26px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--muted); opacity: 0.75; }
 .star.on { opacity: 1; }
-.star svg { width: 18px; height: 18px; display: block; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
-.rate-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-.rate-row .stars { margin-left: -4px; }
+.star svg { width: 16px; height: 16px; display: block; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.dmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
+.dmeta .stars { margin-left: -2px; }
 .star.on { color: var(--star); }
 .star.on svg { fill: currentColor; }
 .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -347,11 +347,9 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
   <h1 id="d-title"></h1>
   <p class="d-author" id="d-author"></p>
   <p class="mini" id="d-isbn" hidden></p>
-  <span class="pill" id="d-pill"></span>
-  <div class="rate-row" id="d-rate" hidden>
-    <span class="mini">Ocena</span>
-    <div class="stars" id="d-stars" role="group" aria-label="Ocena od 1 do 5"></div>
-    <span class="mini" id="d-rate-text"></span>
+  <div class="dmeta">
+    <span class="pill" id="d-pill"></span>
+    <div class="stars" id="d-stars" role="group" aria-label="Ocena od 1 do 5" hidden></div>
   </div>
   <p id="d-msg" class="err" role="status"></p>
 
@@ -882,7 +880,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
       btn.addEventListener('click', () => rate(n === b.rating ? 0 : n));
       box.append(btn);
     }
-    $('#d-rate-text').textContent = b.rating ? b.rating + ' od 5' : 'Bez ocene';
+    box.setAttribute('aria-label', b.rating ? 'Ocena ' + b.rating + ' od 5' : 'Bez ocene');
   }
 
   function renderDetail() {
@@ -903,7 +901,7 @@ h1 { font: 600 32px/1.1 var(--font-display); letter-spacing: -0.01em; margin: 8p
     const open = b.status === 'read' || b.status === 'reading';
     $('#d-locked').hidden = open;
     $('#d-quotes-wrap').hidden = !open;
-    $('#d-rate').hidden = !open;
+    $('#d-stars').hidden = !open;
     if (open) renderStars(b);
 
     const byNew = (x, y) => (y.added || 0) - (x.added || 0);
